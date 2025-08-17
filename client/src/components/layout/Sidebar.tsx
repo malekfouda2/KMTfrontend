@@ -38,11 +38,13 @@ const navigationItems: NavigationItem[] = [
     route: "/employees",
     roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
   },
-  {
-    id: "attendance",
+ 
+   {
+    id: "check-in-out",
     label: "Attendance",
     icon: "Clock",
-    route: "/attendance",
+    route: "/check-in-out",
+    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
   },
   {
     id: "leave",
@@ -70,14 +72,8 @@ const navigationItems: NavigationItem[] = [
     route: "/leave-types",
     roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
   },
-  {
-    id: "check-in-out",
-    label: "Check In/Out",
-    icon: "Clock",
-    route: "/check-in-out",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
-  },
-  {
+ 
+  /*{
     id: "overtime",
     label: "Overtime",
     icon: "Clock",
@@ -90,7 +86,7 @@ const navigationItems: NavigationItem[] = [
     icon: "AlertTriangle",
     route: "/late-arrival",
     roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
-  },
+  },*/
   {
     id: "bonus",
     label: "Bonus",

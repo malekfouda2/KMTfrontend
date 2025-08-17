@@ -394,3 +394,16 @@
     page-break-before: always;
   }
 }
+
+
+
+
+.payroll-details > div{
+  display: flex;
+  justify-content: space-between;
+}
+
+
+.payroll-details > div p{
+  font-weight: bold;
+}

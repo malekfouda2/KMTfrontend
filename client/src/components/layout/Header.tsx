@@ -9,15 +9,15 @@ interface HeaderProps {
 
 export const Header = ({ title, breadcrumb = "Home" }: HeaderProps) => {
   return (
-    <header className="bg-white shadow-sm border-b px-3 sm:px-4 lg:px-6 py-3 sm:py-4">
+    <header className="bg-white shadow-sm border-b px-3 sm:px-4 " style={{minHeight: '97px'}}>
       <div className="flex items-center justify-between">
-        <div className="ml-14 lg:ml-0 flex-1 min-w-0">
-          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-black truncate">{title}</h1>
+        <div className="ml-14 lg:ml-0 flex-1 min-w-0" >
+          {/*<h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-black truncate">{title}</h1>
           <nav className="text-xs sm:text-sm text-gray-500 mt-1 hidden sm:block">
             <span>{breadcrumb} / {title}</span>
-          </nav>
+          </nav>*/}
         </div>
-        <div className="flex items-center space-x-2 sm:space-x-4">
+        {/*<div className="flex items-center space-x-2 sm:space-x-4">
           <Button
             variant="ghost"
             size="sm"
@@ -38,7 +38,7 @@ export const Header = ({ title, breadcrumb = "Home" }: HeaderProps) => {
           >
             <Search className="w-5 h-5" />
           </Button>
-        </div>
+        </div>*/}
       </div>
     </header>
   );

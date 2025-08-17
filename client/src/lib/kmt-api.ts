@@ -1,6 +1,6 @@
 import { authService } from "./auth";
 
-const KMT_API_BASE_URL = "https://5daadc7b4a4d.ngrok-free.app/api";
+const KMT_API_BASE_URL = "https://8cd0235dc4ed.ngrok-free.app/api";
 
 interface KMTResponse<T> {
   data: T;
@@ -22,10 +22,10 @@ class KMTApiClient {
     const url = `${this.baseURL}${endpoint}`;
     const token = authService.getToken();
 
-    console.log('KMT API Request:', { 
-      url, 
-      method: options.method || 'GET',
-      hasToken: !!token
+    console.log("KMT API Request:", {
+      url,
+      method: options.method || "GET",
+      hasToken: !!token,
     });
 
     const config: RequestInit = {
@@ -43,36 +43,38 @@ class KMTApiClient {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('KMT API Error:', {
+        console.error("KMT API Error:", {
           status: response.status,
           statusText: response.statusText,
           url,
-          errorText
+          errorText,
         });
-        
+
         // Handle authentication errors
         if (response.status === 401) {
-          console.log('KMT Authentication failed, clearing auth data');
+          console.log("KMT Authentication failed, clearing auth data");
           authService.clearAuth();
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login';
+          if (window.location.pathname !== "/login") {
+            window.location.href = "/login";
           }
         }
-        
-        throw new Error(`${response.status}: ${errorText || response.statusText}`);
+
+        throw new Error(
+          `${response.status}: ${errorText || response.statusText}`
+        );
       }
 
       const data = await response.json();
-      console.log('KMT API Response:', { url, data });
-      
+      console.log("KMT API Response:", { url, data });
+
       // Handle KMT backend response structure
-      if (data && typeof data === 'object' && 'data' in data) {
+      if (data && typeof data === "object" && "data" in data) {
         return (data as KMTResponse<T>).data;
       }
-      
+
       return data;
     } catch (error) {
-      console.error('KMT API Request failed:', error);
+      console.error("KMT API Request failed:", error);
       throw error;
     }
   }
@@ -95,24 +97,26 @@ class KMTApiClient {
   async getUsers(params?: any) {
     // Build proper query string with filtering support
     const queryParams = new URLSearchParams();
-    
+
     if (params?.search) {
-      queryParams.append('search', params.search);
+      queryParams.append("search", params.search);
     }
     if (params?.department) {
-      queryParams.append('departmentId', params.department);
+      queryParams.append("departmentId", params.department);
     }
     if (params?.status) {
-      queryParams.append('status', params.status);
+      queryParams.append("status", params.status);
     }
     if (params?.pageNumber) {
-      queryParams.append('pageNumber', params.pageNumber.toString());
+      queryParams.append("pageNumber", params.pageNumber.toString());
     }
     if (params?.pageSize) {
-      queryParams.append('pageSize', params.pageSize.toString());
+      queryParams.append("pageSize", params.pageSize.toString());
     }
-    
-    const queryString = queryParams.toString() ? `?${queryParams.toString()}` : "";
+
+    const queryString = queryParams.toString()
+      ? `?${queryParams.toString()}`
+      : "";
     return this.request<any[]>(`/User${queryString}`);
   }
 
@@ -131,7 +135,7 @@ class KMTApiClient {
       departmentId: user.departmentId || null,
       hireDate: user.hireDate || new Date().toISOString(),
       priorWorkExperienceMonths: user.priorWorkExperienceMonths || 0,
-      gender: user.gender || 1 // Default to Male (1) if not specified
+      gender: user.gender || 1, // Default to Male (1) if not specified
     };
     return this.request<any>("/User", {
       method: "POST",
@@ -316,7 +320,7 @@ class KMTApiClient {
 
   async rejectLeaveRequest(id: string, comments?: string) {
     return this.request<any>(`/LeaveRequest/${id}/Reject`, {
-      method: "PUT", 
+      method: "PUT",
       body: JSON.stringify({ comments: comments || "" }),
     });
   }
@@ -328,7 +332,9 @@ class KMTApiClient {
 
   async getDepartmentLeaveRequests(departmentId: string, params?: any) {
     const queryString = params ? `?${new URLSearchParams(params)}` : "";
-    return this.request<any[]>(`/LeaveRequest/Department/${departmentId}${queryString}`);
+    return this.request<any[]>(
+      `/LeaveRequest/Department/${departmentId}${queryString}`
+    );
   }
 
   // Missions
@@ -342,7 +348,7 @@ class KMTApiClient {
     const minutesToHours = (minutes: number) => {
       return Math.floor(minutes / 60);
     };
-    
+
     // Use exact CreateMissionRequest structure from KMT backend
     const createMissionRequest = {
       description: mission.description,
@@ -353,11 +359,14 @@ class KMTApiClient {
       location: mission.location,
       locationAr: mission.locationAr || mission.location,
       status: mission.status || "pending",
-      priority: mission.priority || "medium"
+      priority: mission.priority || "medium",
     };
-    
-    console.log('Creating mission with exact KMT DTO structure:', createMissionRequest);
-    
+
+    console.log(
+      "Creating mission with exact KMT DTO structure:",
+      createMissionRequest
+    );
+
     return this.request<any>("/Mission", {
       method: "POST",
       body: JSON.stringify(createMissionRequest),
@@ -393,11 +402,11 @@ class KMTApiClient {
       maxDays: leaveType.maxDays,
       carryOver: leaveType.carryOver || false,
       requiresApproval: leaveType.requiresApproval || true,
-      color: leaveType.color || "#3b82f6"
+      color: leaveType.color || "#3b82f6",
     };
-    
-    console.log('Creating leave type with structure:', createLeaveTypeRequest);
-    
+
+    console.log("Creating leave type with structure:", createLeaveTypeRequest);
+
     return this.request<any>("/LeaveType", {
       method: "POST",
       body: JSON.stringify(createLeaveTypeRequest),
@@ -430,7 +439,7 @@ class KMTApiClient {
       startDate: request.startDate,
       endDate: request.endDate,
       isHourlyLeave: request.isHourlyLeave || false,
-      startTime: request.startTime ? { ticks: 0 } : null // Convert time string to TimeSpan format if needed
+      startTime: request.startTime ? { ticks: 0 } : null, // Convert time string to TimeSpan format if needed
     };
     return this.request<any>("/LeaveRequest", {
       method: "POST",
@@ -546,7 +555,9 @@ class KMTApiClient {
   async getAttendanceTrends(days: number = 7) {
     // Return dummy data for dashboard charts
     return Array.from({ length: days }, (_, i) => ({
-      date: new Date(Date.now() - (days - 1 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      date: new Date(Date.now() - (days - 1 - i) * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0],
       present: Math.floor(Math.random() * 50) + 200,
       absent: Math.floor(Math.random() * 20) + 5,
       late: Math.floor(Math.random() * 15) + 3,
@@ -568,18 +579,18 @@ class KMTApiClient {
     // Return dummy data for recent activities
     return Array.from({ length: limit }, (_, i) => ({
       id: i + 1,
-      type: ["leave_request", "mission_assignment", "attendance_approval"][i % 3],
+      type: ["leave_request", "mission_assignment", "attendance_approval"][
+        i % 3
+      ],
       description: [
         "New leave request submitted",
         "Mission assigned to team member",
-        "Attendance record approved"
+        "Attendance record approved",
       ][i % 3],
       user: `User ${i + 1}`,
       timestamp: new Date(Date.now() - i * 60 * 60 * 1000).toISOString(),
     }));
   }
-
-
 
   // Attendance approval
   async approveAttendance(id: number) {
@@ -596,13 +607,15 @@ class KMTApiClient {
   async assignPermission(roleId: string, permissionId: string) {
     // First get the current role to get existing permissions
     const currentRole = await this.request<any>(`/Role/${roleId}`);
-    const existingPermissionIds = currentRole.permissions ? currentRole.permissions.map((p: any) => p.id) : [];
-    
+    const existingPermissionIds = currentRole.permissions
+      ? currentRole.permissions.map((p: any) => p.id)
+      : [];
+
     // Add new permission if not already present
-    const updatedPermissionIds = existingPermissionIds.includes(permissionId) 
-      ? existingPermissionIds 
+    const updatedPermissionIds = existingPermissionIds.includes(permissionId)
+      ? existingPermissionIds
       : [...existingPermissionIds, permissionId];
-    
+
     // Update role with new permissions array using role update endpoint
     return this.request<any>(`/Role/${roleId}`, {
       method: "PUT",
@@ -611,7 +624,7 @@ class KMTApiClient {
         nameAr: currentRole.nameAr,
         description: currentRole.description,
         descriptionAr: currentRole.descriptionAr,
-        permissionIds: updatedPermissionIds
+        permissionIds: updatedPermissionIds,
       }),
     });
   }
@@ -619,11 +632,15 @@ class KMTApiClient {
   async removePermission(roleId: string, permissionId: string) {
     // First get the current role to get existing permissions
     const currentRole = await this.request<any>(`/Role/${roleId}`);
-    const existingPermissionIds = currentRole.permissions ? currentRole.permissions.map((p: any) => p.id) : [];
-    
+    const existingPermissionIds = currentRole.permissions
+      ? currentRole.permissions.map((p: any) => p.id)
+      : [];
+
     // Remove permission from the list
-    const updatedPermissionIds = existingPermissionIds.filter((id: string) => id !== permissionId);
-    
+    const updatedPermissionIds = existingPermissionIds.filter(
+      (id: string) => id !== permissionId
+    );
+
     // Update role with updated permissions array
     return this.request<any>(`/Role/${roleId}`, {
       method: "PUT",
@@ -632,20 +649,22 @@ class KMTApiClient {
         nameAr: currentRole.nameAr,
         description: currentRole.description,
         descriptionAr: currentRole.descriptionAr,
-        permissionIds: updatedPermissionIds
+        permissionIds: updatedPermissionIds,
       }),
     });
   }
 
   // ==================== MISSING ENDPOINTS ====================
-  
+
   // 1. CheckInOut Management
   async getUserCheckInOut(userId: string) {
     return this.request<any>(`/CheckInOut/user/${userId}`);
   }
 
   async getUserMonthlyCheckInOut(userId: string, month: number, year: number) {
-    return this.request<any>(`/CheckInOut/user/${userId}/monthly?month=${month}&year=${year}`);
+    return this.request<any>(
+      `/CheckInOut/user/${userId}/monthly?month=${month}&year=${year}`
+    );
   }
 
   async createCheckIn(checkInData: any) {
@@ -848,6 +867,16 @@ class KMTApiClient {
     return this.request<any>("/Payroll", {
       method: "POST",
       body: JSON.stringify(payrollData),
+    });
+  }
+
+  async changePayrollStatus({ PayrollIds, Status }: any) {
+    return this.request<any>("/Payroll/update-payrolls", {
+      method: "POST",
+      body: JSON.stringify({
+        Status,
+        PayrollIds,
+      }),
     });
   }
 

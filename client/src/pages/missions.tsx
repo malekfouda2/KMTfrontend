@@ -44,15 +44,35 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, MapPin, Calendar, User, Truck, Edit, Trash2, Loader2, CheckCircle, XCircle } from "lucide-react";
+import {
+  Plus,
+  MapPin,
+  Calendar,
+  User,
+  Truck,
+  Edit,
+  Trash2,
+  Loader2,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 
 const missionSchema = z.object({
-  description: z.string().min(1, "Description is required").max(500, "Description must be 500 characters or less"),
-  descriptionAr: z.string().min(1, "Arabic description is required").max(500, "Arabic description must be 500 characters or less"),
+  description: z
+    .string()
+    .min(1, "Description is required")
+    .max(500, "Description must be 500 characters or less"),
+  descriptionAr: z
+    .string()
+    .min(1, "Arabic description is required")
+    .max(500, "Arabic description must be 500 characters or less"),
   missionDate: z.string().min(1, "Mission date is required"),
   startTime: z.string().min(1, "Start time is required"),
   endTime: z.string().optional(),
-  location: z.string().min(1, "Location is required").max(200, "Location must be 200 characters or less"),
+  location: z
+    .string()
+    .min(1, "Location is required")
+    .max(200, "Location must be 200 characters or less"),
 });
 
 type MissionFormData = z.infer<typeof missionSchema>;
@@ -84,24 +104,24 @@ export default function Missions() {
     queryFn: async () => {
       try {
         const result = await apiClient.getMissions({ ...filters, search });
-        console.log('Missions fetched:', result);
-        
+        console.log("Missions fetched:", result);
+
         // Handle KMT backend response structure: { data: [...], message: "...", success: true }
-        if (result && typeof result === 'object' && 'data' in result) {
+        if (result && typeof result === "object" && "data" in result) {
           const responseData = (result as { data: any[] }).data;
           if (Array.isArray(responseData)) {
             return responseData;
           }
         }
-        
+
         // If response is already an array, return as is
         if (Array.isArray(result)) {
           return result;
         }
-        
+
         return [];
       } catch (error: any) {
-        console.error('Error fetching missions:', error);
+        console.error("Error fetching missions:", error);
         throw error;
       }
     },
@@ -113,24 +133,24 @@ export default function Missions() {
     queryFn: async () => {
       try {
         const result = await apiClient.getUsers();
-        console.log('Users fetched:', result);
-        
+        console.log("Users fetched:", result);
+
         // Handle KMT backend response structure: { data: [...], message: "...", success: true }
-        if (result && typeof result === 'object' && 'data' in result) {
+        if (result && typeof result === "object" && "data" in result) {
           const responseData = (result as { data: any[] }).data;
           if (Array.isArray(responseData)) {
             return responseData;
           }
         }
-        
+
         // If response is already an array, return as is
         if (Array.isArray(result)) {
           return result;
         }
-        
+
         return [];
       } catch (error: any) {
-        console.error('Error fetching users:', error);
+        console.error("Error fetching users:", error);
         throw error;
       }
     },
@@ -164,7 +184,7 @@ export default function Missions() {
     // Convert time string (HH:mm) to integer minutes for KMT backend
     const timeToMinutes = (timeStr: string) => {
       if (!timeStr) return 0;
-      const [hours, minutes] = timeStr.split(':').map(Number);
+      const [hours, minutes] = timeStr.split(":").map(Number);
       return hours * 60 + minutes;
     };
 
@@ -174,20 +194,20 @@ export default function Missions() {
       missionDate: new Date(data.missionDate).toISOString(),
       startTime: timeToMinutes(data.startTime),
       ...(data.endTime && {
-        endTime: timeToMinutes(data.endTime)
+        endTime: timeToMinutes(data.endTime),
       }),
       location: data.location,
       request: data.description, // Add required request field
     };
-    
-    console.log('Form data before submission:', data);
-    console.log('Formatted data for backend:', formattedData);
-    
+
+    console.log("Form data before submission:", data);
+    console.log("Formatted data for backend:", formattedData);
+
     createMissionMutation.mutate(formattedData as any);
   };
 
   const assignMissionMutation = useMutation({
-    mutationFn: ({ id, userId }: { id: string; userId: string }) => 
+    mutationFn: ({ id, userId }: { id: string; userId: string }) =>
       apiClient.assignMission(id, userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/Missions"] });
@@ -225,7 +245,7 @@ export default function Missions() {
 
   const getStatusColor = (status: string | undefined) => {
     if (!status) return "bg-gray-100 text-gray-800";
-    
+
     switch (status) {
       case "approved":
         return "bg-green-100 text-green-800";
@@ -256,7 +276,9 @@ export default function Missions() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-secondary">Mission Management</h2>
+            <h2 className="text-2xl font-bold text-secondary">
+              Mission Management
+            </h2>
             <p className="text-gray-600">Manage and track employee missions</p>
           </div>
           <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
@@ -274,7 +296,10 @@ export default function Missions() {
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className="space-y-4"
+                >
                   <FormField
                     control={form.control}
                     name="description"
@@ -282,7 +307,11 @@ export default function Missions() {
                       <FormItem>
                         <FormLabel>Description (English)</FormLabel>
                         <FormControl>
-                          <Textarea placeholder="Mission description in English" rows={3} {...field} />
+                          <Textarea
+                            placeholder="Mission description in English"
+                            rows={3}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -295,12 +324,31 @@ export default function Missions() {
                       <FormItem>
                         <FormLabel>Description (Arabic)</FormLabel>
                         <FormControl>
-                          <Textarea placeholder="وصف المهمة بالعربية" rows={3} {...field} />
+                          <Textarea
+                            placeholder="وصف المهمة بالعربية"
+                            rows={3}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+                  <div>
+                    <FormField
+                      control={form.control}
+                      name="employee"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Employee</FormLabel>
+                          <FormControl>
+                            <Input type="text" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
@@ -366,7 +414,10 @@ export default function Missions() {
                     >
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={createMissionMutation.isPending}>
+                    <Button
+                      type="submit"
+                      disabled={createMissionMutation.isPending}
+                    >
                       {createMissionMutation.isPending && (
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       )}
@@ -435,14 +486,18 @@ export default function Missions() {
                         </TableCell>
                         <TableCell>{formatDate(mission.startDate)}</TableCell>
                         <TableCell>
-                          {mission.endDate ? formatDate(mission.endDate) : "Ongoing"}
+                          {mission.endDate
+                            ? formatDate(mission.endDate)
+                            : "Ongoing"}
                         </TableCell>
                         <TableCell>
                           <Badge
                             variant="secondary"
                             className={getStatusColor(mission.status)}
                           >
-                            {mission.status ? mission.status.replace("_", " ") : "Unknown"}
+                            {mission.status
+                              ? mission.status.replace("_", " ")
+                              : "Unknown"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">

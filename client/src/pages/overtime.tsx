@@ -45,7 +45,7 @@ export default function Overtime() {
     queryKey: ["/api/Overtime"],
     queryFn: async () => {
       const response = await kmtApiClient.getOvertimeRequests();
-      return response?.data || [];
+      return response || [];
     },
   });
 
@@ -222,6 +222,9 @@ export default function Overtime() {
   const pendingRequests = filteredRequests.filter((req: OvertimeRequest) => !req.isApproved).length;
   const autoCreatedRequests = filteredRequests.filter((req: OvertimeRequest) => req.autoCreated).length;
   const totalMinutes = filteredRequests.reduce((sum: number, req: OvertimeRequest) => sum + req.minutes, 0);
+
+
+  console.log(22222222222, overtimeRequests)
 
   if (isLoading) {
     return (
@@ -441,7 +444,7 @@ export default function Overtime() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRequests.map((request: OvertimeRequest) => (
+                {overtimeRequests.map((request: OvertimeRequest) => (
                   <TableRow key={request.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">

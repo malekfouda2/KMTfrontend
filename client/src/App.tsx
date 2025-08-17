@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
 import Employees from "@/pages/employees";
-import Attendance from "@/pages/attendance";
+
 import Leave from "@/pages/leave";
 import Missions from "@/pages/missions";
 import Policies from "@/pages/policies";
@@ -40,7 +40,6 @@ function AuthenticatedRoutes() {
       <Route path="/" component={() => <Redirect to="/dashboard" />} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/employees" component={Employees} />
-      <Route path="/attendance" component={Attendance} />
       <Route path="/leave" component={Leave} />
       <Route path="/missions" component={Missions} />
       <Route path="/policies" component={Policies} />
