@@ -1,6 +1,6 @@
 import { authService } from "./auth";
 
-const KMT_API_BASE_URL = "https://8cd0235dc4ed.ngrok-free.app/api";
+const KMT_API_BASE_URL = "https://34a7404dc7d2.ngrok-free.app/api";
 
 interface KMTResponse<T> {
   data: T;
@@ -93,31 +93,21 @@ class KMTApiClient {
     });
   }
 
+  async getCompanySettings(params?: any) {
+    return this.request<any[]>(`/AppSettings`);
+  }
+  async updateSettings(data?: any) {
+    return this.request<any>(`/AppSettings`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
   // Users
   async getUsers(params?: any) {
-    // Build proper query string with filtering support
-    const queryParams = new URLSearchParams();
-
-    if (params?.search) {
-      queryParams.append("search", params.search);
-    }
-    if (params?.department) {
-      queryParams.append("departmentId", params.department);
-    }
-    if (params?.status) {
-      queryParams.append("status", params.status);
-    }
-    if (params?.pageNumber) {
-      queryParams.append("pageNumber", params.pageNumber.toString());
-    }
-    if (params?.pageSize) {
-      queryParams.append("pageSize", params.pageSize.toString());
-    }
-
-    const queryString = queryParams.toString()
-      ? `?${queryParams.toString()}`
-      : "";
-    return this.request<any[]>(`/User${queryString}`);
+    return this.request<any[]>(
+      `/User?${new URLSearchParams(params).toString()}`
+    );
   }
 
   async getUser(id: string) {
@@ -125,21 +115,9 @@ class KMTApiClient {
   }
 
   async createUser(user: any) {
-    // Map frontend user data to KMT CreateUserRequest format
-    const createUserRequest = {
-      username: user.username,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
-      password: user.password,
-      titleId: user.titleId || null,
-      departmentId: user.departmentId || null,
-      hireDate: user.hireDate || new Date().toISOString(),
-      priorWorkExperienceMonths: user.priorWorkExperienceMonths || 0,
-      gender: user.gender || 1, // Default to Male (1) if not specified
-    };
     return this.request<any>("/User", {
       method: "POST",
-      body: JSON.stringify(createUserRequest),
+      body: JSON.stringify(user),
     });
   }
 
@@ -178,6 +156,32 @@ class KMTApiClient {
 
   async deleteDepartment(id: string) {
     return this.request<any>(`/Department/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Workday Policies
+  async getWorkdayPolicies(params?: any) {
+    const queryString = params ? `?${new URLSearchParams(params)}` : "";
+    return this.request<any[]>(`/WorkdayPolicy${queryString}`);
+  }
+
+  async createWorkdayPolicy(department: any) {
+    return this.request<any>("/WorkdayPolicy", {
+      method: "POST",
+      body: JSON.stringify(department),
+    });
+  }
+
+  async updateWorkdayPolicy(id: string, department: any) {
+    return this.request<any>(`/WorkdayPolicy/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(department),
+    });
+  }
+
+  async deleteWorkdayPolicy(id: string) {
+    return this.request<any>(`/WorkdayPolicy/${id}`, {
       method: "DELETE",
     });
   }
@@ -344,32 +348,10 @@ class KMTApiClient {
   }
 
   async createMission(mission: any) {
-    // Convert minutes to hours for KMT backend (expects 0-23 hours)
-    const minutesToHours = (minutes: number) => {
-      return Math.floor(minutes / 60);
-    };
-
-    // Use exact CreateMissionRequest structure from KMT backend
-    const createMissionRequest = {
-      description: mission.description,
-      descriptionAr: mission.descriptionAr || mission.description,
-      missionDate: mission.missionDate,
-      startTime: minutesToHours(mission.startTime),
-      ...(mission.endTime && { endTime: minutesToHours(mission.endTime) }),
-      location: mission.location,
-      locationAr: mission.locationAr || mission.location,
-      status: mission.status || "pending",
-      priority: mission.priority || "medium",
-    };
-
-    console.log(
-      "Creating mission with exact KMT DTO structure:",
-      createMissionRequest
-    );
-
+   
     return this.request<any>("/Mission", {
       method: "POST",
-      body: JSON.stringify(createMissionRequest),
+      body: JSON.stringify(mission),
     });
   }
 
@@ -733,10 +715,11 @@ class KMTApiClient {
     });
   }
 
-  async approveOvertimeRequest(id: string, comments?: string) {
-    return this.request<any>(`/Overtime/${id}/approve`, {
-      method: "PATCH",
-      body: JSON.stringify({ comments }),
+  async approveRequest(id: string, type?: string) {
+    /// overtime, late arrival
+    return this.request<any>(`/${type}/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({}),
     });
   }
 
@@ -858,8 +841,14 @@ class KMTApiClient {
   }
 
   // 6. Payroll Management
-  async getPayrolls(params?: any) {
-    const queryString = params ? `?${new URLSearchParams(params)}` : "";
+  async getPayrolls(p?: any) {
+    let params = p || {};
+    const queryString = `?${new URLSearchParams({
+      PageNumber: 1,
+      PageSize: 100,
+      ...params,
+    })}`;
+
     return this.request<any[]>(`/Payroll${queryString}`);
   }
 
@@ -870,13 +859,10 @@ class KMTApiClient {
     });
   }
 
-  async changePayrollStatus({ PayrollIds, Status }: any) {
-    return this.request<any>("/Payroll/update-payrolls", {
+  async changePayrollStatus(data: any) {
+    return this.request<any>("/Payroll/pay", {
       method: "POST",
-      body: JSON.stringify({
-        Status,
-        PayrollIds,
-      }),
+      body: JSON.stringify(data),
     });
   }
 
@@ -915,36 +901,6 @@ class KMTApiClient {
 
   async getAllUserPayrolls(userId: string) {
     return this.request<any[]>(`/Payroll/user/${userId}/all`);
-  }
-
-  // 7. WorkPolicy Management (if exists in backend)
-  async getWorkPolicies(params?: any) {
-    const queryString = params ? `?${new URLSearchParams(params)}` : "";
-    return this.request<any[]>(`/WorkPolicy${queryString}`);
-  }
-
-  async createWorkPolicy(workPolicyData: any) {
-    return this.request<any>("/WorkPolicy", {
-      method: "POST",
-      body: JSON.stringify(workPolicyData),
-    });
-  }
-
-  async getWorkPolicyById(id: string) {
-    return this.request<any>(`/WorkPolicy/${id}`);
-  }
-
-  async updateWorkPolicy(id: string, workPolicyData: any) {
-    return this.request<any>(`/WorkPolicy/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(workPolicyData),
-    });
-  }
-
-  async deleteWorkPolicy(id: string) {
-    return this.request<any>(`/WorkPolicy/${id}`, {
-      method: "DELETE",
-    });
   }
 
   // Mobile API endpoints (as seen in Postman collection)

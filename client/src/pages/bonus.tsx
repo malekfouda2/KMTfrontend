@@ -36,6 +36,7 @@ import { kmtApiClient } from "@/lib/kmt-api";
 import { getUserDisplayName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import FiltersCard from "@/components/shared/FiltersCard";
 
 interface Bonus {
   id: string;
@@ -66,8 +67,13 @@ const BonusTypes = [
 ];
 
 export default function Bonus() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [appliedFilter, setAppliedFilter] = useState<string>("");
+  const [filters, setFilters] = useState({
+    empName: "",
+    startDate: "",
+    endDate: "",
+    status: "",
+  });
+
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedBonus, setSelectedBonus] = useState<Bonus | null>(null);
@@ -77,11 +83,19 @@ export default function Bonus() {
   const queryClient = useQueryClient();
 
   // Fetch bonuses
-  const { data: bonuses = [], isLoading } = useQuery({
-    queryKey: ["/api/Bonus"],
+  const { data: bonusesRes = {}, isLoading } = useQuery({
+    queryKey: ["/api/Bonus", JSON.stringify(filters) || ""],
     queryFn: async () => {
       try {
-        const response = await kmtApiClient.getBonuses();
+        const f: any = {};
+        if (filters.status) {
+          f.Applied = filters.status == "applied";
+        }
+        f.EmployeeName = filters.empName;
+        f.FromDate = filters.startDate;
+        f.ToDate = filters.endDate;
+
+        const response = await kmtApiClient.getBonuses(f);
         console.log("Bonuses fetched:", response);
         return response || [];
       } catch (error) {
@@ -90,6 +104,8 @@ export default function Bonus() {
       }
     },
   });
+
+  const bonuses = bonusesRes.items || [];
 
   // Fetch users for dropdown
   const { data: users = [] } = useQuery({
@@ -178,19 +194,6 @@ export default function Bonus() {
     },
   });
 
-  // Filter bonuses
-  const filteredBonuses = bonuses.filter((bonus: Bonus) => {
-    const matchesSearch =
-      bonus.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      bonus.reason?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      bonus.note?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesApplied =
-      !appliedFilter ||
-      (appliedFilter === "applied" && bonus.applied) ||
-      (appliedFilter === "pending" && !bonus.applied);
-    return matchesSearch && matchesApplied;
-  });
-
   const handleViewDetails = (bonus: Bonus) => {
     setSelectedBonus(bonus);
     setIsDetailsModalOpen(true);
@@ -242,7 +245,7 @@ export default function Bonus() {
       </Badge>
     ) : (
       <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-        Pending
+        Not Applied
       </Badge>
     );
   };
@@ -286,33 +289,13 @@ export default function Bonus() {
   };
 
   // Calculate statistics
-  const totalBonuses = filteredBonuses.length;
-  const appliedBonuses = filteredBonuses.filter(
-    (bonus: Bonus) => bonus.applied
-  ).length;
-  const pendingBonuses = filteredBonuses.filter(
-    (bonus: Bonus) => !bonus.applied
-  ).length;
-  const totalValue = filteredBonuses.reduce(
-    (sum: number, bonus: Bonus) => sum + bonus.value,
-    0
-  );
-  const appliedValue = filteredBonuses
-    .filter((bonus: Bonus) => bonus.applied)
-    .reduce((sum: number, bonus: Bonus) => sum + bonus.value, 0);
+  const totalBonuses = bonuses.length;
+  const appliedBonuses = 0;
+  const pendingBonuses = 0;
+  const totalValue = 0;
+  const appliedValue = 0;
   /////////
   const [checkedRecords, setCheckedRecords] = useState([]);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading bonuses...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <MainLayout title="Bonus Management" breadcrumb="Bonus">
@@ -431,238 +414,154 @@ export default function Bonus() {
           </Dialog>
         </div>
 
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Total Bonuses
-                  </p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {totalBonuses}
-                  </p>
-                </div>
-                <Gift className="h-8 w-8 text-blue-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Applied</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {appliedBonuses}
-                  </p>
-                </div>
-                <Gift className="h-8 w-8 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Pending</p>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {pendingBonuses}
-                  </p>
-                </div>
-                <Gift className="h-8 w-8 text-yellow-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Total Value
-                  </p>
-                  <p className="text-2xl font-bold text-purple-600">
-                    {formatCurrency(totalValue)}
-                  </p>
-                </div>
-                <DollarSign className="h-8 w-8 text-purple-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Applied Value
-                  </p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {formatCurrency(appliedValue)}
-                  </p>
-                </div>
-                <DollarSign className="h-8 w-8 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Filters */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Filter Bonuses</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <Input
-                  placeholder="Search by employee name"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div className="w-48">
-                <select
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={appliedFilter}
-                  onChange={(e) => setAppliedFilter(e.target.value)}
-                >
-                  <option value="">All Status</option>
-                  <option value="applied">Applied</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </div>
+        <FiltersCard
+          onFilterChange={(key: any, val: any) =>
+            setFilters((f) => ({ ...f, [key]: val }))
+          }
+        />
+
+        {isLoading && (
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading bonuses...</p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        )}
 
-        {/* Bonuses Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Bonuses</CardTitle>
-            {checkedRecords.length > 0 && (
-              <div className="flex gap-3 items-center mt-3">
-                {checkedRecords.length} Records Selected
-                <Button className="bg-success">Approve</Button>
-                <Button className="bg-red-700">Reject</Button>
-              </div>
-            )}
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Amount</TableHead>
-                    {/*<TableHead>Reason</TableHead>*/}
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created By</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bonuses.map((bonus: Bonus) => (
-                    <TableRow key={bonus.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div>
-                            <p className="font-medium">
-                              <input
-                                className="mr-2"
-                                type="checkbox"
-                                onChange={(e) => {
-                                  const isChecked = checkedRecords.includes(
-                                    bonus.id
-                                  );
-                                  if (isChecked) {
-                                    setCheckedRecords(
-                                      checkedRecords.filter(
-                                        (p) => p != bonus.id
-                                      )
-                                    );
-                                  } else {
-                                    setCheckedRecords([
-                                      ...(checkedRecords || []),
-                                      bonus.id,
-                                    ]);
-                                  }
-                                }}
-                              />
-                              {bonus.userName || "Unknown User"}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              ID: {bonus.userId}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <span className="font-medium">
-                            {formatCurrency(bonus.value)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      {/*<TableCell>{getTypeBadge(bonus.type)}</TableCell>*/}
+        {!isLoading && (
+          <>
+            {/* Bonuses Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Bonuses</CardTitle>
+                {checkedRecords.length > 0 && (
+                  <div className="flex gap-3 items-center mt-3">
+                    {checkedRecords.length} Records Selected
+                    <Button className="bg-success">Approve</Button>
+                    <Button className="bg-red-700">Reject</Button>
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Amount</TableHead>
+                        {/*<TableHead>Reason</TableHead>*/}
+                        <TableHead>Status</TableHead>
+                        <TableHead>Created By</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bonuses.map((bonus: Bonus) => (
+                        <TableRow key={bonus.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div>
+                                <p className="font-medium">
+                                  <input
+                                    className="mr-2"
+                                    type="checkbox"
+                                    onChange={(e) => {
+                                      const isChecked = checkedRecords.includes(
+                                        bonus.id
+                                      );
+                                      if (isChecked) {
+                                        setCheckedRecords(
+                                          checkedRecords.filter(
+                                            (p) => p != bonus.id
+                                          )
+                                        );
+                                      } else {
+                                        setCheckedRecords([
+                                          ...(checkedRecords || []),
+                                          bonus.id,
+                                        ]);
+                                      }
+                                    }}
+                                  />
+                                  {bonus.userName || "Unknown User"}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  ID: {bonus.userId}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <span className="font-medium">
+                                {bonus.type == 2
+                                  ? bonus.value + " day"
+                                  : formatCurrency(bonus.value)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          {/*<TableCell>{getTypeBadge(bonus.type)}</TableCell>*/}
 
-                      <TableCell>{getAppliedBadge(bonus.applied)}</TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">
-                            {bonus.madeByName || "Unknown"}
-                          </p>
-                          <p className="text-sm text-gray-500">
-                            ID: {bonus.madeBy}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {bonus.createdAt
-                          ? formatDateTime(bonus.createdAt)
-                          : "-"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewDetails(bonus)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {!bonus.applied && (
-                            <>
+                          <TableCell>
+                            {getAppliedBadge(bonus.applied)}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium">
+                                {bonus.madeByName || "Unknown"}
+                              </p>
+                              <p className="text-sm text-gray-500">
+                                ID: {bonus.madeBy}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {bonus.createdAt
+                              ? formatDateTime(bonus.createdAt)
+                              : "-"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleEditBonus(bonus)}
+                                onClick={() => handleViewDetails(bonus)}
                               >
-                                <Edit className="h-4 w-4" />
+                                <Eye className="h-4 w-4" />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDelete(bonus.id)}
-                                className="text-red-600 hover:text-red-700"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+                              {!bonus.applied && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleEditBonus(bonus)}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleDelete(bonus.id)}
+                                    className="text-red-600 hover:text-red-700"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Details Modal */}
         <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
@@ -693,7 +592,7 @@ export default function Bonus() {
                     Type
                   </label>
                   <div className="mt-1">
-                    {BonusTypes[selectedBonus.type].label}
+                    {BonusTypes?.[selectedBonus.type]?.label}
                   </div>
                 </div>
                 <div>

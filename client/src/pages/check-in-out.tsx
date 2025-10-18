@@ -43,6 +43,7 @@ interface CheckInOut {
   note?: string;
   status: "CheckedIn" | "CheckedOut";
   createdAt: string;
+  totalTimeInMins?: any;
 }
 
 export default function CheckInOut() {
@@ -63,19 +64,9 @@ export default function CheckInOut() {
     },
   });
 
-  // Fetch users for display
-  /*const { data: users = [] } = useQuery({
-    queryKey: ["/api/User"],
-    queryFn: async () => {
-      const response = await kmtApiClient.getUsers();
-      return response?.data || [];
-    },
-  });*/
-
   // Update check-in/out mutation
   const updateCheckInOutMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) =>
-      kmtApiClient.updateCheckInOut(id, data),
+    mutationFn: ({ id, type }: any) => kmtApiClient.approveRequest(id, type),
     onSuccess: () => {
       toast({
         title: "Success",
@@ -112,25 +103,15 @@ export default function CheckInOut() {
     },
   });
 
-  // Filter records
-  const filteredCheckInOut = checkInOutData.filter((record: CheckInOut) => {
-    const matchesSearch =
-      record.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.note?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = !statusFilter || record.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
   const handleViewDetails = (record: CheckInOut) => {
     setSelectedRecord(record);
     setIsDetailsModalOpen(true);
   };
 
-  const handleApprove = (id: string) => {
+  const handleApprove = (id: string, type: string) => {
     updateCheckInOutMutation.mutate({
       id,
-      data: { approved: true, approvedAt: new Date().toISOString() },
+      type,
     });
   };
 
@@ -179,27 +160,11 @@ export default function CheckInOut() {
   };
 
   // Calculate statistics
-  const totalRecords = filteredCheckInOut.length;
-  const checkedInCount = filteredCheckInOut.filter(
-    (record: CheckInOut) => record.status === "CheckedIn"
-  ).length;
-  const checkedOutCount = filteredCheckInOut.filter(
-    (record: CheckInOut) => record.status === "CheckedOut"
-  ).length;
-  const pendingApprovalCount = filteredCheckInOut.filter(
-    (record: CheckInOut) => !record.approved
-  ).length;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading check-in/out records...</p>
-        </div>
-      </div>
-    );
-  }
+  const notApprovedOvertime =
+    selectedRecord?.overtimes?.filter((o) => !o.isApproved) || [];
+  const notApprovedLatedArrivals =
+    selectedRecord?.lateArrivals?.filter((o) => !o.isApproved) || [];
 
   return (
     <MainLayout title="Check In/Out Management" breadcrumb="Check In/Out">
@@ -214,73 +179,6 @@ export default function CheckInOut() {
               Review employee attendance records
             </p>
           </div>
-        </div>
-
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Total Records
-                  </p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {totalRecords}
-                  </p>
-                </div>
-                <Clock className="h-8 w-8 text-blue-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Checked In
-                  </p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {checkedInCount}
-                  </p>
-                </div>
-                <CheckCircle className="h-8 w-8 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Checked Out
-                  </p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {checkedOutCount}
-                  </p>
-                </div>
-                <XCircle className="h-8 w-8 text-red-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Pending Approval
-                  </p>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {pendingApprovalCount}
-                  </p>
-                </div>
-                <Clock className="h-8 w-8 text-yellow-500" />
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Filters */}
@@ -315,85 +213,98 @@ export default function CheckInOut() {
           </CardContent>
         </Card>
 
-        {/* Records Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Employees Attendance</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Check-In</TableHead>
-                    <TableHead>Check-Out</TableHead>
-                    {/*<TableHead>Note</TableHead>*/}
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {checkInOutData.map((record: CheckInOut) => (
-                    <TableRow key={record.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-medium">
-                            {record.userName?.charAt(0) || "U"}
-                          </div>
-                          <div>
-                            <p className="font-medium">
-                              {record.userName || "Unknown User"}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              ID: {record.userId}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {record.checkInAt
-                          ? formatDateTime(record.checkInAt)
-                          : "-"}
-                        {record.checkInLat && (
-                          <a
-                            href={`https://www.google.com/maps?q=${record.checkInLat},${record.checkInLong}`}
-                            className="text-primary block"
-                            target="_blank"
-                          >
-                            View Location
-                          </a>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {record.checkOutAt
-                          ? formatDateTime(record.checkOutAt)
-                          : "-"}
-                        {record.checkOutLat && (
-                          <a
-                            href={`https://www.google.com/maps?q=${record.checkOutLat},${record.checkOutLong}`}
-                            className="text-primary block"
-                            target="_blank"
-                          >
-                            View Location
-                          </a>
-                        )}
-                      </TableCell>
+        {isLoading && (
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600">
+                Loading check-in/out records...
+              </p>
+            </div>
+          </div>
+        )}
 
-                      {/*<TableCell>
+        {!isLoading && (
+          <>
+            {/* Records Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Employees Attendance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Check-In</TableHead>
+                        <TableHead>Check-Out</TableHead>
+                        {/*<TableHead>Note</TableHead>*/}
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {checkInOutData.map((record: CheckInOut) => (
+                        <TableRow key={record.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-medium">
+                                {record.user.username?.charAt(0) || "U"}
+                              </div>
+                              <div>
+                                <p className="font-medium">
+                                  {record.user.username || "Unknown User"}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  ID: {record.userId}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {record.checkInAt
+                              ? formatDateTime(record.checkInAt)
+                              : "-"}
+                            {record.checkInLat && (
+                              <a
+                                href={`https://www.google.com/maps?q=${record.checkInLat},${record.checkInLong}`}
+                                className="text-primary block"
+                                target="_blank"
+                              >
+                                View Location
+                              </a>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {record.checkOutAt
+                              ? formatDateTime(record.checkOutAt)
+                              : "-"}
+                            {record.checkOutLat && (
+                              <a
+                                href={`https://www.google.com/maps?q=${record.checkOutLat},${record.checkOutLong}`}
+                                className="text-primary block"
+                                target="_blank"
+                              >
+                                View Location
+                              </a>
+                            )}
+                          </TableCell>
+
+                          {/*<TableCell>
                       <div className="max-w-32 truncate" title={record.note}>
                         {record.note || '-'}
                       </div>
                     </TableCell>*/}
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewDetails(record)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {/*<Button
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleViewDetails(record)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              {/*<Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleApprove(record.id)}
@@ -409,22 +320,24 @@ export default function CheckInOut() {
                           >
                             <XCircle className="h-4 w-4" />
                           </Button>*/}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Details Modal */}
         <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>
-                {selectedRecord?.userName || "Unknown User"} Attendance
+                {selectedRecord?.user?.username || "Unknown User"} Attendance
               </DialogTitle>
             </DialogHeader>
             {selectedRecord && (
@@ -468,48 +381,70 @@ export default function CheckInOut() {
                     )}
                   </p>
                 </div>
-                {selectedRecord.overtimes?.[0]?.minutes > 0 && (
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700">
+                    Actual working time
+                  </label>
+                  <p className="text-sm text-gray-900">
+                    {(selectedRecord.totalTimeInMins
+                      ? Math.round(selectedRecord.totalTimeInMins / 60)
+                      : 0) + " hours"}
+                  </p>
+                </div>
+
+                {selectedRecord.user && (
                   <div>
                     <label className="text-sm font-medium text-gray-700">
-                      Overtime
+                      Expected working time
                     </label>
                     <p className="text-sm text-gray-900">
-                      {Math.round(selectedRecord.overtimes[0].minutes / 60)}{" "}
-                      Hours
-                    </p>
-                  </div>
-                )}
-                {selectedRecord.lateArrivals?.[0]?.minutes > 0 && (
-                  <div>
-                    <label className="text-sm font-medium text-gray-700">
-                      Late Arrival
-                    </label>
-                    <p className="text-sm text-gray-900">
-                      {Math.round(selectedRecord.lateArrivals[0].minutes / 60)}{" "}
-                      Hours
+                      {(new Date(
+                        "2025-09-20T" +
+                          selectedRecord.user.workdayPolicy.endTime +
+                          ":00"
+                      ).getTime() -
+                        new Date(
+                          "2025-09-20T" +
+                            selectedRecord.user.workdayPolicy.startTime +
+                            ":00"
+                        ).getTime()) /
+                        1000 /
+                        60 /
+                        60}{" "}
+                      hours
                     </p>
                   </div>
                 )}
 
-                {(selectedRecord.lateArrivals?.[0]?.minutes > 0 ||
-                  selectedRecord.overtimes?.[0]?.minutes > 0) && (
+                {(notApprovedLatedArrivals?.[0] ||
+                  notApprovedOvertime?.[0]) && (
                   <div className="flex gap-2 pt-4">
                     <Button
-                      onClick={() => handleApprove(selectedRecord.id)}
+                      onClick={() =>
+                        handleApprove(
+                          notApprovedLatedArrivals?.[0]?.id ||
+                            notApprovedOvertime?.[0]?.id,
+                          notApprovedLatedArrivals?.[0]
+                            ? "LateArrival"
+                            : "OverTime"
+                        )
+                      }
                       className="flex-1"
                       disabled={updateCheckInOutMutation.isPending}
                     >
                       <CheckCircle className="h-4 w-4 mr-2" />
-                      Approve
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => handleReject(selectedRecord.id)}
-                      className="flex-1 bg-red-500 text-white hover:bg-red-500"
-                      disabled={updateCheckInOutMutation.isPending}
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Reject
+
+                      {notApprovedLatedArrivals?.[0] ? "Add Penalty" : ""}
+
+                      {selectedRecord?.user?.userType == 2 && //// remotly-working emps take 'money' bonus
+                      notApprovedOvertime?.[0]
+                        ? "Add Bonus"
+                        : ""}
+                      {selectedRecord?.user?.userType != 2 && //// on-site emps take leave-balance with the overtime they work
+                      notApprovedOvertime?.[0]
+                        ? "Approve overtime"
+                        : ""}
                     </Button>
                   </div>
                 )}

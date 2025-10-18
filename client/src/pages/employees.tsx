@@ -4,7 +4,7 @@ import { apiClient } from "@/lib/api";
 import { KMTUser, FilterParams } from "@/types";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
-import { AddEmployeeModal } from "@/components/employees/AddEmployeeModal";
+import { EmployeeFormModal } from "@/components/employees/EmployeeFormModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,20 +15,42 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Filter, User, Mail, Phone, Calendar, Building, Briefcase } from "lucide-react";
+import {
+  Plus,
+  Filter,
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  Building,
+  Briefcase,
+} from "lucide-react";
 
 export default function Employees() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<KMTUser | null>(null);
-  const [filters, setFilters] = useState<FilterParams>({
-    department: "all",
-    employeeType: "all",
-    status: "all",
+  const [selectedEmployee, setSelectedEmployee] = useState<any | null>(null);
+  const [editedEmployee, setEditedEmployee] = useState<any | null>(null);
+
+  const [filters, setFilters] = useState<any>({
+    DepartmentId: "all",
+    UserType: "all",
+    TitleId: "all",
   });
   const [search, setSearch] = useState("");
 
@@ -38,66 +60,35 @@ export default function Employees() {
       try {
         // Build proper search and filter parameters for KMT backend
         const searchParams: any = {};
-        
+
         if (search.trim()) {
           searchParams.search = search.trim();
         }
-        
-        if (filters.department && filters.department !== "all") {
-          searchParams.departmentId = filters.department;
+
+        if (filters.DepartmentId && filters.DepartmentId != "all") {
+          searchParams.DepartmentId = filters.DepartmentId;
         }
-        
-        if (filters.employeeType && filters.employeeType !== "all") {
-          searchParams.titleId = filters.employeeType;
+
+        if (filters.TitleId && filters.TitleId != "all") {
+          searchParams.TitleId = filters.TitleId;
         }
-        
-        if (filters.status && filters.status !== "all" && filters.status !== "") {
-          searchParams.status = filters.status;
+
+        if (filters.UserType && filters.UserType != "all") {
+          searchParams.UserType = filters.UserType;
         }
-        
+
         searchParams.pageNumber = 1;
         searchParams.pageSize = 100;
-        
-        console.log('Fetching employees with params:', searchParams);
+
+        console.log("Fetching employees with params:", searchParams);
         const result = await apiClient.getUsers(searchParams);
-        console.log('Users/Employees fetched:', result);
-        
+        console.log("Users/Employees fetched:", result);
+
         let employees = Array.isArray(result) ? result : [];
-        
-        // Client-side filtering as fallback if backend doesn't support filters
-        if (employees.length > 0) {
-          // Filter by search term
-          if (search.trim()) {
-            const searchTerm = search.trim().toLowerCase();
-            employees = employees.filter((emp: any) => 
-              emp.username?.toLowerCase().includes(searchTerm) ||
-              emp.email?.toLowerCase().includes(searchTerm) ||
-              emp.phoneNumber?.toLowerCase().includes(searchTerm)
-            );
-          }
-          
-          // Filter by department
-          if (filters.department && filters.department !== "all") {
-            employees = employees.filter((emp: any) => 
-              emp.department?.id?.toString() === filters.department ||
-              emp.departmentId?.toString() === filters.department
-            );
-          }
-          
-          // Filter by title/job type
-          if (filters.employeeType && filters.employeeType !== "all") {
-            employees = employees.filter((emp: any) => 
-              emp.title?.id?.toString() === filters.employeeType ||
-              emp.titleId?.toString() === filters.employeeType
-            );
-          }
-          
-          console.log('Filtered employees:', employees);
-        }
-        
+
         return employees;
       } catch (error: any) {
-        console.error('Error fetching employees:', error);
+        console.error("Error fetching employees:", error);
         return [];
       }
     },
@@ -105,26 +96,30 @@ export default function Employees() {
   });
 
   // Fetch departments for filter dropdown
-  const { data: departmentsData, isLoading: departmentsLoading, error: departmentsError } = useQuery({
+  const {
+    data: departmentsData,
+    isLoading: departmentsLoading,
+    error: departmentsError,
+  } = useQuery({
     queryKey: ["/api/Department"],
     queryFn: async () => {
       try {
         const result = await apiClient.getDepartments();
         console.log("Departments fetched successfully:", result);
-        
+
         // Handle KMT backend response structure: { data: [...], message: "...", success: true }
-        if (result && typeof result === 'object' && 'data' in result) {
+        if (result && typeof result === "object" && "data" in result) {
           const responseData = (result as { data: any[] }).data;
           if (Array.isArray(responseData)) {
             return responseData;
           }
         }
-        
+
         // If response is already an array, return as is
         if (Array.isArray(result)) {
           return result;
         }
-        
+
         return [];
       } catch (error) {
         console.error("Department fetch error:", error);
@@ -135,7 +130,11 @@ export default function Employees() {
   });
 
   // Fetch titles for filter dropdown
-  const { data: titlesData, isLoading: titlesLoading, error: titlesError } = useQuery({
+  const {
+    data: titlesData,
+    isLoading: titlesLoading,
+    error: titlesError,
+  } = useQuery({
     queryKey: ["/api/Title"],
     queryFn: async () => {
       console.log("Fetching titles...");
@@ -164,11 +163,6 @@ export default function Employees() {
     setShowDetailsModal(true);
   };
 
-  const handleEditEmployee = (employee: KMTUser) => {
-    // TODO: Implement employee edit modal
-    console.log("Edit employee:", employee);
-  };
-
   const clearFilters = () => {
     setFilters({
       department: "all",
@@ -181,8 +175,8 @@ export default function Employees() {
   const employeeList = Array.isArray(employees) ? employees : [];
 
   return (
-    <MainLayout 
-      title="Employee Management" 
+    <MainLayout
+      title="Employee Management"
       breadcrumb="Home"
       requiredRoles={["general_manager", "hr_manager"]}
     >
@@ -190,10 +184,17 @@ export default function Employees() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-black">Employee Management</h2>
-            <p className="text-sm sm:text-base text-gray-600">Manage employee information and records</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-black">
+              Employee Management
+            </h2>
+            <p className="text-sm sm:text-base text-gray-600">
+              Manage employee information and records
+            </p>
           </div>
-          <Button onClick={() => setShowAddModal(true)} className="w-full sm:w-auto">
+          <Button
+            onClick={() => setShowAddModal(true)}
+            className="w-full sm:w-auto"
+          >
             <Plus className="w-4 h-4 mr-2" />
             Add Employee
           </Button>
@@ -202,7 +203,7 @@ export default function Employees() {
         {/* Filters */}
         <Card>
           <CardContent className="p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div>
                 <Label htmlFor="search">Search</Label>
                 <Input
@@ -215,9 +216,12 @@ export default function Employees() {
               <div>
                 <Label>Department</Label>
                 <Select
-                  value={filters.department}
+                  value={filters.DepartmentId}
                   onValueChange={(value) =>
-                    setFilters((prev) => ({ ...prev, department: value }))
+                    setFilters((prev: any) => ({
+                      ...prev,
+                      DepartmentId: value,
+                    }))
                   }
                 >
                   <SelectTrigger>
@@ -236,9 +240,9 @@ export default function Employees() {
               <div>
                 <Label>Title</Label>
                 <Select
-                  value={filters.employeeType}
+                  value={filters.TitleId}
                   onValueChange={(value) =>
-                    setFilters((prev) => ({ ...prev, employeeType: value }))
+                    setFilters((prev: any) => ({ ...prev, TitleId: value }))
                   }
                 >
                   <SelectTrigger>
@@ -254,8 +258,38 @@ export default function Employees() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div>
+                <Label>User Type</Label>
+                <Select
+                  value={filters.UserType}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({ ...prev, UserType: value }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Titles" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Titles</SelectItem>
+                    {[
+                      { label: "On Site", value: "1" },
+                      { label: "Remote", value: "2" },
+                      { label: "Admin", value: "3" },
+                    ].map((title: any) => (
+                      <SelectItem key={title.value} value={String(title.value)}>
+                        {title.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="flex items-end">
-                <Button variant="outline" onClick={clearFilters} className="w-full">
+                <Button
+                  variant="outline"
+                  onClick={clearFilters}
+                  className="w-full"
+                >
                   <Filter className="w-4 h-4 mr-2" />
                   Clear Filters
                 </Button>
@@ -264,50 +298,51 @@ export default function Employees() {
           </CardContent>
         </Card>
 
+        {isLoading && (
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading...</p>
+            </div>
+          </div>
+        )}
+
         {/* Employee Table */}
-        <Card>
-          <CardContent className="p-0">
-            {isLoading ? (
-              <div className="p-6">
-                <div className="space-y-4">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="flex items-center space-x-4">
-                      <Skeleton className="w-12 h-12 rounded-full" />
-                      <div className="flex-1 space-y-2">
-                        <Skeleton className="h-4 w-1/3" />
-                        <Skeleton className="h-3 w-1/4" />
-                      </div>
-                      <Skeleton className="h-8 w-20" />
-                      <Skeleton className="h-8 w-20" />
-                      <Skeleton className="h-8 w-8" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : employeeList.length === 0 ? (
-              <div className="p-6 text-center">
-                <p className="text-gray-500">No employees found</p>
-              </div>
-            ) : (
+        {!isLoading && (
+          <Card>
+            <CardContent className="p-0">
               <EmployeeTable
                 employees={employeeList}
                 onViewEmployee={handleViewEmployee}
-                onEditEmployee={handleEditEmployee}
+                onEditEmployee={(e) => setEditedEmployee(e)}
               />
-            )}
-          </CardContent>
-        </Card>
+
+              {employeeList.length === 0 && (
+                <div className="p-6 text-center">
+                  <p className="text-gray-500">No employees found</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      <AddEmployeeModal
-        open={showAddModal}
-        onOpenChange={setShowAddModal}
-      />
+      <EmployeeFormModal open={showAddModal} onOpenChange={setShowAddModal} />
+      {editedEmployee && (
+        <EmployeeFormModal
+          open={true}
+          userData={editedEmployee}
+          onOpenChange={() => setEditedEmployee(null)}
+        />
+      )}
 
       {/* Employee Details Modal */}
       <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
+        <DialogContent
+          className="max-w-2xl"
+          style={{ maxHeight: "500px", overflow: "auto" }}
+        >
+          <DialogHeader className="mb-4">
             <DialogTitle>Employee Details</DialogTitle>
           </DialogHeader>
           {selectedEmployee && (
@@ -316,39 +351,50 @@ export default function Employees() {
                 <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center">
                   <User className="w-8 h-8 text-gray-600" />
                 </div>
-                <div>
-                  <h3 className="text-xl font-semibold">{selectedEmployee.username}</h3>
-                  <p className="text-gray-600">{selectedEmployee.email}</p>
+                <div style={{ flex: 1 }}>
+                  <div className="flex justify-between">
+                    <h3 className="m-0 text-xl font-semibold">
+                      {selectedEmployee.username}
+                    </h3>
+                    <span>{selectedEmployee.id}</span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <p className="text-gray-600">
+                      {selectedEmployee.email}, {selectedEmployee.phoneNumber}
+                    </p>
+
+                    <p className="text-gray-600">
+                      {selectedEmployee.createdAt
+                        ? "Joined at " +
+                          new Date(
+                            selectedEmployee.createdAt
+                          ).toLocaleDateString()
+                        : ""}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-sm font-medium flex items-center">
                       <User className="w-4 h-4 mr-2" />
-                      Personal Information
+                      Leave Balance
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div>
-                      <Label className="text-xs text-gray-500">Username</Label>
-                      <p className="font-medium">{selectedEmployee.username}</p>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">Email</Label>
-                      <p className="font-medium">{selectedEmployee.email}</p>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">Phone</Label>
-                      <p className="font-medium">{selectedEmployee.phoneNumber || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">Created</Label>
-                      <p className="font-medium">
-                        {selectedEmployee.createdAt ? new Date(selectedEmployee.createdAt).toLocaleDateString() : 'N/A'}
-                      </p>
-                    </div>
+                    {selectedEmployee.leaveBalances.map((leave: any) => (
+                      <div key={leave.id} className="flex justify-between">
+                        <span>
+                          <b>{leave.leaveTypeName}</b>
+                        </span>
+                        <span>
+                          <b>{leave.usedDays}</b> of {leave.totalDays}
+                        </span>
+                      </div>
+                    ))}
                   </CardContent>
                 </Card>
 
@@ -360,32 +406,45 @@ export default function Employees() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div>
-                      <Label className="text-xs text-gray-500">Department</Label>
-                      <p className="font-medium">{selectedEmployee.department?.name || 'N/A'}</p>
+                    <div className="flex justify-between">
+                      <Label className="text-xs text-gray-500">
+                        Workday Policy
+                      </Label>
+                      <p className="font-medium">
+                        {selectedEmployee.workdayPolicy?.name || "N/A"}
+                      </p>
                     </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">Title</Label>
-                      <p className="font-medium">{selectedEmployee.title?.name || 'N/A'}</p>
+                    <div className="flex justify-between">
+                      <Label className="text-xs text-gray-500">User Type</Label>
+                      <p className="font-medium">
+                        {selectedEmployee.userType == 1 && "On Site"}
+                        {selectedEmployee.userType == 2 && "Remote"}
+                        {selectedEmployee.userType == 3 && "Admin"}
+                      </p>
                     </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">Employee ID</Label>
-                      <p className="font-medium">{selectedEmployee.id}</p>
+                    <div className="flex justify-between">
+                      <Label className="text-xs text-gray-500">
+                        Department
+                      </Label>
+                      <p className="font-medium">
+                        {selectedEmployee.department?.name || "N/A"}
+                      </p>
+                    </div>
+                    <div className="flex justify-between">
+                      <Label className="text-xs text-gray-500">Job Title</Label>
+                      <p className="font-medium">
+                        {selectedEmployee.title?.name || "N/A"}
+                      </p>
+                    </div>
+                    <div className="flex justify-between">
+                      <Label className="text-xs text-gray-500">Salary</Label>
+                      <p className="font-medium">
+                        {selectedEmployee.baseSalary || "N/A"} EGP
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
               </div>
-
-              {selectedEmployee.department?.description && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-sm font-medium">Department Description</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-600">{selectedEmployee.department.description}</p>
-                  </CardContent>
-                </Card>
-              )}
             </div>
           )}
         </DialogContent>

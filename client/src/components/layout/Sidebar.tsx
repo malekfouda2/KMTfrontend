@@ -36,15 +36,27 @@ const navigationItems: NavigationItem[] = [
     label: "Employees",
     icon: "Users",
     route: "/employees",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
- 
-   {
+
+  {
     id: "check-in-out",
     label: "Attendance",
     icon: "Clock",
     route: "/check-in-out",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
   {
     id: "leave",
@@ -58,21 +70,20 @@ const navigationItems: NavigationItem[] = [
     icon: "Briefcase",
     route: "/missions",
   },
-  {
+  /*{
     id: "leave-balance",
     label: "Leave Balance",
     icon: "Calendar",
     route: "/leave-balance",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
-  },
-  {
-    id: "leave-types",
-    label: "Leave Types",
-    icon: "Calendar",
-    route: "/leave-types",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
-  },
- 
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
+  },*/
+
   /*{
     id: "overtime",
     label: "Overtime",
@@ -92,49 +103,125 @@ const navigationItems: NavigationItem[] = [
     label: "Bonus",
     icon: "Gift",
     route: "/bonus",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
   {
     id: "penalty",
     label: "Penalty",
     icon: "AlertTriangle",
     route: "/penalty",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
   {
     id: "payroll",
     label: "Payroll",
     icon: "DollarSign",
     route: "/payroll",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
-  {
+  /*{
     id: "analytics",
     label: "Analytics",
     icon: "TrendingUp",
     route: "/analytics",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
-  },
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
+  },*/
   {
     id: "departments",
     label: "Departments",
     icon: "Building2",
     route: "/departments",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
   {
     id: "roles",
     label: "Roles",
     icon: "Shield",
     route: "/roles",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
   },
   {
     id: "titles",
     label: "Job Titles",
     icon: "Briefcase",
     route: "/titles",
-    roles: ["Super Admin", "Admin", "HR Manager", "general_manager", "hr_manager"] as any,
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
+  },
+
+  {
+    id: "workday-policies",
+    label: "Workday Policies",
+    icon: "TrendingUp",
+    route: "/workday-policies",
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
+  },
+  {
+    id: "leave-types",
+    label: "Leave Types",
+    icon: "Calendar",
+    route: "/leave-types",
+    roles: [
+      "Super Admin",
+      "Admin",
+      "HR Manager",
+      "general_manager",
+      "hr_manager",
+    ] as any,
+  },
+  {
+    id: "app-settings",
+    label: "Company Settings",
+    icon: "Settings",
+    route: "/app-settings",
+    roles: ["Super Admin", "hr_manager"] as any,
   },
 ];
 
@@ -183,29 +270,37 @@ export const Sidebar = () => {
       className="lg:hidden fixed top-4 left-4 z-50 bg-white shadow-lg border border-gray-200 rounded-lg hover:shadow-xl transition-all duration-200"
       onClick={toggleMobileMenu}
     >
-      {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      {isMobileMenuOpen ? (
+        <X className="w-5 h-5" />
+      ) : (
+        <Menu className="w-5 h-5" />
+      )}
     </Button>
   );
 
   return (
     <>
       <MobileMenuButton />
-      
+
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div 
+        <div
           className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
-      
+
       {/* Sidebar */}
-      <div className={cn(
-        "w-64 bg-white shadow-lg flex flex-col transition-transform duration-300 ease-in-out",
-        "lg:translate-x-0 lg:static lg:z-auto lg:h-full",
-        "fixed inset-y-0 left-0 z-50 h-screen overflow-y-auto",
-        isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-      )}>
+      <div
+        className={cn(
+          "w-64 bg-white shadow-lg flex flex-col transition-transform duration-300 ease-in-out",
+          "lg:translate-x-0 lg:static lg:z-auto lg:h-full",
+          "fixed inset-y-0 left-0 z-50 h-screen overflow-y-auto",
+          isMobileMenuOpen
+            ? "translate-x-0"
+            : "-translate-x-full lg:translate-x-0"
+        )}
+      >
         {/* Close button for mobile */}
         <div className="lg:hidden flex justify-end p-4">
           <Button
@@ -216,7 +311,7 @@ export const Sidebar = () => {
             <X className="w-5 h-5" />
           </Button>
         </div>
-        
+
         {/* Logo */}
         <div className="p-6 border-b">
           <div className="flex items-center">
@@ -248,7 +343,9 @@ export const Sidebar = () => {
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       <Icon className="w-5 h-5 flex-shrink-0" />
-                      <span className="ml-3 text-sm font-medium">{item.label}</span>
+                      <span className="ml-3 text-sm font-medium">
+                        {item.label}
+                      </span>
                     </div>
                   </Link>
                 </li>

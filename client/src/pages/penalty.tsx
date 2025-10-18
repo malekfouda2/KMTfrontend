@@ -36,6 +36,7 @@ import { kmtApiClient } from "@/lib/kmt-api";
 import { getUserDisplayName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import FiltersCard from "@/components/shared/FiltersCard";
 
 interface Penalty {
   id: string;
@@ -59,14 +60,15 @@ const PenaltyReasons = [
   "Disciplinary Action",
   "Other",
 ];
-const PenaltyTypes = [
-  { id: 1, label: "Money Based" },
-  { id: 2, label: "Leave Balance Based" },
-];
 
 export default function Penalty() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [appliedFilter, setAppliedFilter] = useState<string>("");
+  const [filters, setFilters] = useState({
+    empName: "",
+    startDate: "",
+    endDate: "",
+    status: "",
+  });
+
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedPenalty, setSelectedPenalty] = useState<Penalty | null>(null);
@@ -76,11 +78,21 @@ export default function Penalty() {
   const queryClient = useQueryClient();
 
   // Fetch penalties
-  const { data: penalties = [], isLoading } = useQuery({
-    queryKey: ["/api/Penalty"],
+  const { data: penaltiesRes = {}, isLoading } = useQuery({
+    queryKey: ["/api/Penalty", JSON.stringify(filters) || ""],
     queryFn: async () => {
       try {
-        const response = await kmtApiClient.getPenalties();
+        const f: any = {};
+
+        if (filters.status) {
+          f.Applied = filters.status == "applied";
+        }
+
+        f.EmployeeName = filters.empName;
+        f.FromDate = filters.startDate;
+        f.ToDate = filters.endDate;
+
+        const response = await kmtApiClient.getPenalties(f);
         console.log("Penalties fetched:", response);
         return response || [];
       } catch (error) {
@@ -89,6 +101,7 @@ export default function Penalty() {
       }
     },
   });
+  const penalties = penaltiesRes.items || [];
 
   // Fetch users for dropdown
   const { data: users = [] } = useQuery({
@@ -109,6 +122,7 @@ export default function Penalty() {
   const createPenaltyMutation = useMutation({
     mutationFn: async (data: any) => {
       console.log("Creating penalty with data:", data);
+      data.type = 1; ///// ALWAYS MONEY_BASED
       const response = await kmtApiClient.createPenalty(data);
       console.log("Penalty creation response:", response);
       return response;
@@ -177,19 +191,6 @@ export default function Penalty() {
     },
   });
 
-  // Filter penalties
-  const filteredPenalties = penalties.filter((penalty: Penalty) => {
-    const matchesSearch =
-      penalty.userName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      penalty.reason?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      penalty.note?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesApplied =
-      !appliedFilter ||
-      (appliedFilter === "applied" && penalty.applied) ||
-      (appliedFilter === "pending" && !penalty.applied);
-    return matchesSearch && matchesApplied;
-  });
-
   const handleViewDetails = (penalty: Penalty) => {
     setSelectedPenalty(penalty);
     setIsDetailsModalOpen(true);
@@ -243,7 +244,7 @@ export default function Penalty() {
       </Badge>
     ) : (
       <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-        Pending
+        Not Applied
       </Badge>
     );
   };
@@ -285,33 +286,22 @@ export default function Penalty() {
   };
 
   // Calculate statistics
-  const totalPenalties = filteredPenalties.length;
-  const appliedPenalties = filteredPenalties.filter(
+  const totalPenalties = penalties.length;
+  const appliedPenalties = penalties.filter(
     (penalty: Penalty) => penalty.applied
   ).length;
-  const pendingPenalties = filteredPenalties.filter(
+  const pendingPenalties = penalties.filter(
     (penalty: Penalty) => !penalty.applied
   ).length;
-  const totalValue = filteredPenalties.reduce(
+  const totalValue = penalties.reduce(
     (sum: number, penalty: Penalty) => sum + penalty.value,
     0
   );
-  const appliedValue = filteredPenalties
+  const appliedValue = penalties
     .filter((penalty: Penalty) => penalty.applied)
     .reduce((sum: number, penalty: Penalty) => sum + penalty.value, 0);
   /////////
   const [checkedRecords, setCheckedRecords] = useState([]);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading penalties...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <MainLayout title="Penalty Management" breadcrumb="Penalty">
@@ -366,22 +356,7 @@ export default function Penalty() {
                     placeholder="Enter penalty amount"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="type">Penalty Type</Label>
-                  <select
-                    id="type"
-                    name="type"
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select type</option>
-                    {PenaltyTypes.map((obj, i) => (
-                      <option key={obj.id} value={obj.id}>
-                        {obj.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+
                 <div>
                   <Label htmlFor="reason">Reason</Label>
                   <select
@@ -429,240 +404,154 @@ export default function Penalty() {
           </Dialog>
         </div>
 
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Total Penalties
-                  </p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {totalPenalties}
-                  </p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-red-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Applied</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {appliedPenalties}
-                  </p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Pending</p>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {pendingPenalties}
-                  </p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-yellow-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Total Value
-                  </p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {formatCurrency(totalValue)}
-                  </p>
-                </div>
-                <DollarSign className="h-8 w-8 text-red-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">
-                    Applied Value
-                  </p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {formatCurrency(appliedValue)}
-                  </p>
-                </div>
-                <DollarSign className="h-8 w-8 text-green-500" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Filters */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Filter Penalties</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <Input
-                  placeholder="Search by employee name"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div className="w-48">
-                <select
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={appliedFilter}
-                  onChange={(e) => setAppliedFilter(e.target.value)}
-                >
-                  <option value="">All Status</option>
-                  <option value="applied">Applied</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <FiltersCard
+          onFilterChange={(key: any, val: any) =>
+            setFilters((f) => ({ ...f, [key]: val }))
+          }
+        />
 
-        {/* Penalties Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Penalties</CardTitle>
-            {checkedRecords.length > 0 && (
-              <div className="flex gap-3 items-center mt-3">
-                {checkedRecords.length} Records Selected
-                <Button className="bg-success">Approve</Button>
-                <Button className="bg-red-700">Reject</Button>
-              </div>
-            )}
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Amount</TableHead>
-                    {/*<TableHead>Reason</TableHead>*/}
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created By</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {penalties.map((penalty: Penalty) => (
-                    <TableRow key={penalty.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          {/*<div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white text-sm font-medium">
+        {isLoading && (
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading penalties...</p>
+            </div>
+          </div>
+        )}
+
+        {!isLoading && (
+          <>
+            {/* Penalties Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Penalties</CardTitle>
+                {checkedRecords.length > 0 && (
+                  <div className="flex gap-3 items-center mt-3">
+                    {checkedRecords.length} Records Selected
+                    <Button className="bg-success">Approve</Button>
+                    <Button className="bg-red-700">Reject</Button>
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Amount</TableHead>
+                        {/*<TableHead>Reason</TableHead>*/}
+                        <TableHead>Status</TableHead>
+                        <TableHead>Created By</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {penalties.map((penalty: Penalty) => (
+                        <TableRow key={penalty.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              {/*<div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white text-sm font-medium">
                             {penalty.userName?.charAt(0) || "U"}
                           </div>*/}
-                          <div>
-                            <p className="font-medium">
-                              <input
-                                className="mr-2"
-                                type="checkbox"
-                                onChange={(e) => {
-                                  const isChecked = checkedRecords.includes(
-                                    penalty.id
-                                  );
-                                  if (isChecked) {
-                                    setCheckedRecords(
-                                      checkedRecords.filter(
-                                        (p) => p != penalty.id
-                                      )
-                                    );
-                                  } else {
-                                    setCheckedRecords([
-                                      ...(checkedRecords || []),
-                                      penalty.id,
-                                    ]);
-                                  }
-                                }}
-                              />
-                              {penalty.userName || "Unknown User"}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              ID: {penalty.userId}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <span className="font-medium text-red-600">
-                            {formatCurrency(penalty.value)}
-                          </span>
-                        </div>
-                      </TableCell>
-                      {/*<TableCell>{getReasonBadge(penalty.reason)}</TableCell>*/}
-                      <TableCell>{getAppliedBadge(penalty.applied)}</TableCell>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">
-                            {penalty.madeByName || "Unknown"}
-                          </p>
-                          <p className="text-sm text-gray-500">
-                            ID: {penalty.madeBy}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {penalty.createdAt
-                          ? formatDateTime(penalty.createdAt)
-                          : "-"}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewDetails(penalty)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {!penalty.applied && (
-                            <>
+                              <div>
+                                <p className="font-medium">
+                                  <input
+                                    className="mr-2"
+                                    type="checkbox"
+                                    onChange={(e) => {
+                                      const isChecked = checkedRecords.includes(
+                                        penalty.id
+                                      );
+                                      if (isChecked) {
+                                        setCheckedRecords(
+                                          checkedRecords.filter(
+                                            (p) => p != penalty.id
+                                          )
+                                        );
+                                      } else {
+                                        setCheckedRecords([
+                                          ...(checkedRecords || []),
+                                          penalty.id,
+                                        ]);
+                                      }
+                                    }}
+                                  />
+                                  {penalty.userName || "Unknown User"}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  ID: {penalty.userId}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <span className="font-medium text-red-600">
+                                {formatCurrency(penalty.value)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          {/*<TableCell>{getReasonBadge(penalty.reason)}</TableCell>*/}
+                          <TableCell>
+                            {getAppliedBadge(penalty.applied)}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium">
+                                {penalty.madeByName || "Unknown"}
+                              </p>
+                              <p className="text-sm text-gray-500">
+                                ID: {penalty.madeBy}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {penalty.createdAt
+                              ? formatDateTime(penalty.createdAt)
+                              : "-"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleEditPenalty(penalty)}
+                                onClick={() => handleViewDetails(penalty)}
                               >
-                                <Edit className="h-4 w-4" />
+                                <Eye className="h-4 w-4" />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDelete(penalty.id)}
-                                className="text-red-600 hover:text-red-700"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+                              {!penalty.applied && (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleEditPenalty(penalty)}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleDelete(penalty.id)}
+                                    className="text-red-600 hover:text-red-700"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         {/* Details Modal */}
         <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
@@ -688,12 +577,7 @@ export default function Penalty() {
                     {formatCurrency(selectedPenalty.value)}
                   </p>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700">
-                    Type
-                  </label>
-                  <p>{PenaltyTypes[selectedPenalty.type].label}</p>
-                </div>
+
                 <div>
                   <label className="text-sm font-medium text-gray-700">
                     Reason
@@ -777,23 +661,7 @@ export default function Penalty() {
                     placeholder="Enter penalty amount"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="type">Penalty Type</Label>
-                  <select
-                    id="type"
-                    name="type"
-                    required
-                    defaultValue={editingPenalty.type}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select type</option>
-                    {PenaltyTypes.map((obj, i) => (
-                      <option key={obj.id} value={obj.id}>
-                        {obj.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+
                 <div>
                   <Label htmlFor="edit_reason">Reason</Label>
                   <select

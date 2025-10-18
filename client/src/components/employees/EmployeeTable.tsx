@@ -49,7 +49,7 @@ export const EmployeeTable = ({
 
   const deleteEmployeeMutation = useMutation({
     mutationFn: (id: string) => {
-      console.log('Deleting employee with ID:', id);
+      console.log("Deleting employee with ID:", id);
       return apiClient.deleteUser(id);
     },
     onSuccess: () => {
@@ -61,7 +61,7 @@ export const EmployeeTable = ({
       setDeleteEmployeeId(null);
     },
     onError: (error: Error) => {
-      console.error('Delete employee error:', error);
+      console.error("Delete employee error:", error);
       toast({
         title: "Error",
         description: `Failed to delete employee: ${error.message}`,
@@ -70,29 +70,6 @@ export const EmployeeTable = ({
       setDeleteEmployeeId(null);
     },
   });
-
-  const getInitials = (firstName: string, lastName: string) => {
-    const first = firstName && firstName.length > 0 ? firstName[0] : '';
-    const last = lastName && lastName.length > 0 ? lastName[0] : '';
-    return `${first}${last}`.toUpperCase();
-  };
-
-  const getEmployeeTypeColor = (type: string) => {
-    switch (type) {
-      case "engineer":
-        return "bg-blue-100 text-blue-800";
-      case "worker":
-        return "bg-purple-100 text-purple-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getStatusColor = (isActive: boolean | null) => {
-    return isActive
-      ? "bg-green-100 text-green-800"
-      : "bg-red-100 text-red-800";
-  };
 
   return (
     <>
@@ -104,8 +81,6 @@ export const EmployeeTable = ({
               <TableHead>Employee</TableHead>
               <TableHead>Department</TableHead>
               <TableHead>Position</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -116,39 +91,26 @@ export const EmployeeTable = ({
                   <div className="flex items-center space-x-3">
                     <Avatar>
                       <AvatarFallback className="bg-gray-300 text-gray-600">
-                        {employee.username ? employee.username.substring(0, 2).toUpperCase() : 'UN'}
+                        {employee.username
+                          ? employee.username.substring(0, 2).toUpperCase()
+                          : "UN"}
                       </AvatarFallback>
                     </Avatar>
                     <div>
                       <div className="font-medium text-gray-900">
-                        {employee.username || 'Unknown User'}
+                        {employee.username || "Unknown User"}
                       </div>
                       <div className="text-sm text-gray-500">
-                        {employee.email || 'No email'}
+                        {employee.email || "No email"}
                       </div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell className="capitalize">
-                  {employee.department?.name || 'No Department'}
+                  {employee.department?.name || "No Department"}
                 </TableCell>
-                <TableCell>{employee.title?.name || 'No Title'}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant="secondary"
-                    className="bg-blue-100 text-blue-800"
-                  >
-                    Employee
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant="secondary"
-                    className="bg-green-100 text-green-800"
-                  >
-                    Active
-                  </Badge>
-                </TableCell>
+                <TableCell>{employee.title?.name || "No Title"}</TableCell>
+
                 <TableCell className="text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -188,33 +150,48 @@ export const EmployeeTable = ({
       {/* Mobile Card Layout */}
       <div className="md:hidden space-y-3">
         {employees.map((employee) => (
-          <div key={employee.id} className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-all duration-200">
+          <div
+            key={employee.id}
+            className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-all duration-200"
+          >
             <div className="flex items-start space-x-3">
               <Avatar className="w-12 h-12">
                 <AvatarFallback className="bg-primary text-white text-sm font-medium">
-                  {employee.username ? employee.username.substring(0, 2).toUpperCase() : 'UN'}
+                  {employee.username
+                    ? employee.username.substring(0, 2).toUpperCase()
+                    : "UN"}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 truncate text-sm">
-                      {employee.username || 'Unknown User'}
+                      {employee.username || "Unknown User"}
                     </h3>
-                    <p className="text-xs text-gray-500 truncate mt-1">{employee.email}</p>
+                    <p className="text-xs text-gray-500 truncate mt-1">
+                      {employee.email}
+                    </p>
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 ml-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 ml-2"
+                      >
                         <MoreHorizontal className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                      <DropdownMenuItem onClick={() => onViewEmployee(employee)}>
+                      <DropdownMenuItem
+                        onClick={() => onViewEmployee(employee)}
+                      >
                         <Eye className="w-4 h-4 mr-2" />
                         View
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onEditEmployee(employee)}>
+                      <DropdownMenuItem
+                        onClick={() => onEditEmployee(employee)}
+                      >
                         <Edit className="w-4 h-4 mr-2" />
                         Edit
                       </DropdownMenuItem>
@@ -231,11 +208,15 @@ export const EmployeeTable = ({
                 <div className="mt-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">Department:</span>
-                    <p className="font-medium text-xs capitalize">{employee.department?.name || 'No Department'}</p>
+                    <p className="font-medium text-xs capitalize">
+                      {employee.department?.name || "No Department"}
+                    </p>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">Title:</span>
-                    <p className="font-medium text-xs">{employee.title?.name || 'No Title'}</p>
+                    <p className="font-medium text-xs">
+                      {employee.title?.name || "No Title"}
+                    </p>
                   </div>
                   <div className="flex items-center justify-between pt-2">
                     <Badge

@@ -30,11 +30,6 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 
-interface AddEmployeeModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
 const userFormSchema = z.object({
   username: z.string().min(1, "Username is required"),
   email: z.string().email("Invalid email format"),
@@ -43,13 +38,36 @@ const userFormSchema = z.object({
   titleId: z.string().optional(),
   departmentId: z.string().optional(),
   hireDate: z.string().min(1, "Hire date is required"),
-  priorWorkExperienceMonths: z.number().min(0, "Experience must be non-negative"),
+  priorWorkExperienceMonths: z
+    .number()
+    .min(0, "Experience must be non-negative"),
   gender: z.number().min(1).max(2), // 1 = Male, 2 = Female
+
+  workdayPolicyId: z.string().min(1, "Policy is required"),
+  userType: z.string().min(1, "User Type is required"),
+  baseSalary: z.string().min(1, "Salary is required"),
+});
+
+const userFormUpdateSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  email: z.string().email("Invalid email format"),
+  phoneNumber: z.string().min(1, "Phone number is required"),
+  titleId: z.string().optional(),
+  departmentId: z.string().optional(),
+  hireDate: z.string().min(1, "Hire date is required"),
+  priorWorkExperienceMonths: z
+    .number()
+    .min(0, "Experience must be non-negative"),
+  gender: z.number().min(1).max(2), // 1 = Male, 2 = Female
+
+  workdayPolicyId: z.string().min(1, "Policy is required"),
+  userType: z.string().min(1, "User Type is required"),
+  baseSalary: z.string().min(1, "Salary is required"),
 });
 
 type UserFormData = z.infer<typeof userFormSchema>;
 
-export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) => {
+export const EmployeeFormModal = ({ userData, open, onOpenChange }: any) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -69,29 +87,45 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
     queryFn: () => apiClient.getTitles(),
   });
 
+  const { data: policiesData = [] } = useQuery({
+    queryKey: ["/api/policiesData"],
+    queryFn: () => apiClient.getWorkdayPolicies(),
+  });
+
   const departments = Array.isArray(departmentsData) ? departmentsData : [];
   const titles = Array.isArray(titlesData) ? titlesData : [];
-  
-  console.log("AddEmployeeModal: Final departments:", departments);
-  console.log("AddEmployeeModal: Department loading:", deptLoading);
 
   const form = useForm<UserFormData>({
-    resolver: zodResolver(userFormSchema),
+    resolver: zodResolver(userData ? userFormUpdateSchema : userFormSchema),
     defaultValues: {
-      username: "",
-      email: "",
-      phoneNumber: "",
+      username: userData?.username || "",
+      email: userData?.email || "",
+      phoneNumber: userData?.phoneNumber || "",
       password: "",
-      titleId: "",
-      departmentId: "",
-      hireDate: new Date().toISOString().split('T')[0],
-      priorWorkExperienceMonths: 0,
-      gender: 1,
+
+      titleId: userData?.title?.id || "",
+      departmentId: userData?.department?.id || "",
+      workdayPolicyId: userData?.workdayPolicy?.id || "",
+
+      hireDate: new Date().toISOString().split("T")[0],
+
+      priorWorkExperienceMonths: userData?.priorWorkExperienceMonths || 0,
+
+      gender: userData?.gender || "",
+
+      userType: userData?.userType?.toString() || "",
+      baseSalary: userData?.baseSalary?.toString() || "",
     },
   });
 
   const createEmployeeMutation = useMutation({
-    mutationFn: (userData: UserFormData) => apiClient.createUser(userData),
+    mutationFn: (formData: UserFormData) => {
+      if (userData) {
+        return apiClient.updateUser(userData.id, formData);
+      } else {
+        return apiClient.createUser(formData);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/User"] });
       toast({
@@ -103,17 +137,17 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
     },
     onError: (error: Error) => {
       console.error("Create employee error:", error);
-      
+
       // Ensure error message is a string
       let errorMessage = "Failed to add employee";
-      if (error && typeof error === 'object') {
-        if (error.message && typeof error.message === 'string') {
+      if (error && typeof error === "object") {
+        if (error.message && typeof error.message === "string") {
           errorMessage = error.message;
-        } else if (typeof error === 'string') {
+        } else if (typeof error === "string") {
           errorMessage = error;
         }
       }
-      
+
       toast({
         title: "Error",
         description: errorMessage,
@@ -124,17 +158,19 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
 
   const onSubmit = (data: UserFormData) => {
     console.log("Submitting employee data:", data);
-    
+
     // Ensure all fields are properly formatted
     const formattedData = {
       ...data,
       titleId: data.titleId || undefined,
       departmentId: data.departmentId || undefined,
-      hireDate: data.hireDate ? new Date(data.hireDate).toISOString() : new Date().toISOString(),
+      hireDate: data.hireDate
+        ? new Date(data.hireDate).toISOString()
+        : new Date().toISOString(),
       priorWorkExperienceMonths: Number(data.priorWorkExperienceMonths) || 0,
-      gender: Number(data.gender) || 1
+      gender: Number(data.gender) || 1,
     };
-    
+
     console.log("Formatted employee data:", formattedData);
     createEmployeeMutation.mutate(formattedData);
   };
@@ -143,7 +179,7 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add New Employee</DialogTitle>
+          <DialogTitle>Employee Information</DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
@@ -170,10 +206,10 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                   <FormItem>
                     <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="Enter email address" 
-                        {...field} 
+                      <Input
+                        type="email"
+                        placeholder="Enter email address"
+                        {...field}
                       />
                     </FormControl>
                     <FormMessage />
@@ -188,11 +224,44 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                   <FormItem>
                     <FormLabel>Phone Number *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="tel" 
-                        placeholder="Enter phone number" 
-                        {...field} 
+                      <Input
+                        type="tel"
+                        placeholder="Enter phone number"
+                        {...field}
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {!userData && (
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Password *</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="password"
+                          placeholder="Enter password"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              <FormField
+                control={form.control}
+                name="baseSalary"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Salary *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter salary" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -201,17 +270,56 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
 
               <FormField
                 control={form.control}
-                name="password"
+                name="workdayPolicyId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password *</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password" 
-                        placeholder="Enter password" 
-                        {...field} 
-                      />
-                    </FormControl>
+                    <FormLabel>Workday Policy</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select policy" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {policiesData.map((policy: any) => (
+                          <SelectItem key={policy.id} value={String(policy.id)}>
+                            {policy.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="userType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>User Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {[
+                          { label: "On Site", value: "1" },
+                          { label: "Remote", value: "2" },
+                          { label: "Admin", value: "3" },
+                        ].map((policy: any) => (
+                          <SelectItem
+                            key={policy.value}
+                            value={String(policy.value)}
+                          >
+                            {policy.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -232,7 +340,7 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                       <SelectContent>
                         {titles.map((title: any) => (
                           <SelectItem key={title.id} value={String(title.id)}>
-                            {title.name || title.nameAr || 'Unknown Title'}
+                            {title.name || title.nameAr || "Unknown Title"}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -256,8 +364,13 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                       </FormControl>
                       <SelectContent>
                         {departments.map((department: any) => (
-                          <SelectItem key={department.id} value={String(department.id)}>
-                            {department.name || department.nameAr || 'Unknown Department'}
+                          <SelectItem
+                            key={department.id}
+                            value={String(department.id)}
+                          >
+                            {department.name ||
+                              department.nameAr ||
+                              "Unknown Department"}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -274,10 +387,7 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                   <FormItem>
                     <FormLabel>Hire Date *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="date" 
-                        {...field} 
-                      />
+                      <Input type="date" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -291,12 +401,14 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                   <FormItem>
                     <FormLabel>Prior Experience (Months)</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="number" 
+                      <Input
+                        type="number"
                         min="0"
-                        placeholder="0" 
+                        placeholder="0"
                         {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        onChange={(e) =>
+                          field.onChange(parseInt(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -310,7 +422,10 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Gender *</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                    <Select
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      value={field.value?.toString()}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select gender" />
@@ -328,22 +443,19 @@ export const AddEmployeeModal = ({ open, onOpenChange }: AddEmployeeModalProps) 
             </div>
 
             <div className="flex justify-end space-x-4 pt-6">
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={createEmployeeMutation.isPending}
               >
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
-                disabled={createEmployeeMutation.isPending}
-              >
+              <Button type="submit" disabled={createEmployeeMutation.isPending}>
                 {createEmployeeMutation.isPending && (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 )}
-                Add Employee
+                Save
               </Button>
             </div>
           </form>

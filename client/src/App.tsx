@@ -27,6 +27,8 @@ import Bonus from "@/pages/bonus";
 import Penalty from "@/pages/penalty";
 import Payroll from "@/pages/payroll";
 import NotFound from "@/pages/not-found";
+import WorkdayPolicies from "./pages/workday-policies";
+import AppSettings from "./pages/app-settings";
 
 function AuthenticatedRoutes() {
   const { isAuthenticated } = useAuth();
@@ -55,6 +57,9 @@ function AuthenticatedRoutes() {
       <Route path="/bonus" component={Bonus} />
       <Route path="/penalty" component={Penalty} />
       <Route path="/payroll" component={Payroll} />
+      <Route path="/workday-policies" component={WorkdayPolicies} />
+      <Route path="/app-settings" component={AppSettings} />
+
       <Route component={NotFound} />
     </Switch>
   );
